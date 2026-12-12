@@ -321,7 +321,8 @@ where
             .await
             .is_err()
         {
-            // The transport has disconnected; this unit-returning handler cannot resume forwarding.
+            // The transport has disconnected; this unit-returning handler cannot resume
+            // forwarding.
             return;
         }
     }
