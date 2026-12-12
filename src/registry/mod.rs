@@ -758,7 +758,7 @@ impl MetaDirective {
             self::export_sdl::write_description(&mut sdl, options, 0, description);
         }
 
-        write!(sdl, "directive @{}", self.name).ok();
+        write!(sdl, "directive @{}", self.name).expect("writing to String cannot fail");
 
         if !self.args.is_empty() {
             let args = self
@@ -767,7 +767,7 @@ impl MetaDirective {
                 .map(|value| self.argument_sdl(value))
                 .collect::<Vec<_>>()
                 .join(", ");
-            write!(sdl, "({})", args).ok();
+            write!(sdl, "({})", args).expect("writing to String cannot fail");
         }
         let locations = self
             .locations
@@ -777,10 +777,10 @@ impl MetaDirective {
             .join(" | ");
 
         if self.is_repeatable {
-            write!(sdl, " repeatable").ok();
+            write!(sdl, " repeatable").expect("writing to String cannot fail");
         }
 
-        write!(sdl, " on {}", locations).ok();
+        write!(sdl, " on {}", locations).expect("writing to String cannot fail");
         sdl
     }
 

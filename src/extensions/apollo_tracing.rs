@@ -86,7 +86,7 @@ impl Extension for ApolloTracingExtension {
         inner.end_time = Utc::now();
         inner
             .resolves
-            .sort_by(|a, b| a.start_offset.cmp(&b.start_offset));
+            .sort_by_key(|resolve| resolve.start_offset);
         resp.extension(
             "tracing",
             value!({

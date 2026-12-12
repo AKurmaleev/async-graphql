@@ -175,12 +175,14 @@ impl<T> DataLoaderInner<T> {
                     for key in &keys {
                         res.extend(values.get(key).map(|value| (key.clone(), value.clone())));
                     }
-                    sender.tx.send(Ok(res)).ok();
+                    // A cancelled caller has dropped its receiver; other callers still need their replies.
+                    drop(sender.tx.send(Ok(res)));
                 }
             }
             Err(err) => {
                 for (_, sender) in senders {
-                    sender.tx.send(Err(err.clone())).ok();
+                    // A cancelled caller has dropped its receiver; other callers still need their replies.
+                    drop(sender.tx.send(Err(err.clone())));
                 }
             }
         }
