@@ -308,21 +308,23 @@ where
             .filter(|msg| future::ready(msg.is_text() || msg.is_binary()))
             .map(ws::Message::into_bytes);
 
-        let result = async_graphql::http::WebSocket::new(self.executor.clone(), stream, self.protocol)
-            .connection_data(self.data)
-            .on_connection_init(self.on_init)
-            .on_ping(self.on_ping)
-            .keepalive_timeout(TokioTimer::default(), self.keepalive_timeout)
-            .map(|msg| match msg {
-                WsMessage::Text(text) => ws::Message::text(text),
-                WsMessage::Close(code, status) => ws::Message::close_with(code, status),
-            })
-            .map(Ok)
-            .forward(self.sink)
-            .await;
+        let result =
+            async_graphql::http::WebSocket::new(self.executor.clone(), stream, self.protocol)
+                .connection_data(self.data)
+                .on_connection_init(self.on_init)
+                .on_ping(self.on_ping)
+                .keepalive_timeout(TokioTimer::default(), self.keepalive_timeout)
+                .map(|msg| match msg {
+                    WsMessage::Text(text) => ws::Message::text(text),
+                    WsMessage::Close(code, status) => ws::Message::close_with(code, status),
+                })
+                .map(Ok)
+                .forward(self.sink)
+                .await;
         if let Err(transport_error) = result {
             // The unit-returning handler treats forwarding failure as terminal; no retry or
-            // delivery acknowledgement is promised, so only the transport error is discarded.
+            // delivery acknowledgement is promised, so only the transport error is
+            // discarded.
             drop(transport_error);
         }
     }
