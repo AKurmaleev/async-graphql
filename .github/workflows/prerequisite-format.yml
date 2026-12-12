@@ -1,0 +1,43 @@
+name: Format native prerequisites
+on:
+  push:
+    branches: [ci/native-prerequisite-format-20261212]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7'
+            source: 423b6c3460f2f01099cdb7d54d480494826eb256
+          - line: '8'
+            source: e3d4d8b7d2c1ab8cfa0d95e66587c1c8b8b97ff1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.source }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: nightly-2025-04-09
+          components: rustfmt
+      - name: Format using upstream configuration and retain patch
+        shell: bash
+        run: |
+          mkdir format-evidence
+          git rev-parse HEAD > format-evidence/source.txt
+          cargo fmt --all
+          cargo fmt --all --check
+          git diff --check
+          git diff --binary > format-evidence/format.patch
+          git diff --name-only > format-evidence/changed.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prerequisite-format-${{ matrix.line }}
+          path: format-evidence/
+          if-no-files-found: error
