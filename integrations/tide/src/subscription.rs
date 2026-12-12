@@ -150,12 +150,17 @@ where
                             }
                         }
                         WsMessage::Close(code, msg) => {
-                            let _ = sink
+                            if sink
                                 .send(Message::Close(Some(CloseFrame {
                                     code: code.into(),
                                     reason: msg.into(),
                                 })))
-                                .await;
+                                .await
+                                .is_err()
+                            {
+                                // A disconnected peer cannot receive the close frame; do not retry.
+                                return Ok(());
+                            }
                             break;
                         }
                     }
