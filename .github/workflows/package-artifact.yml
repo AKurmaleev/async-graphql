@@ -75,8 +75,10 @@ jobs:
                       assert sum(member.size for member in bundle.getmembers()) < 32*1024*1024
                       for member in bundle.getmembers():
                           assert member.isdir() or member.isfile()
-                          assert member.name.startswith('laravel-lighthouse/') and '..' not in pathlib.PurePosixPath(member.name).parts
+                          member_path = pathlib.PurePosixPath(member.name)
+                          assert not member_path.is_absolute() and member_path.parts[0] == 'laravel-lighthouse' and '..' not in member_path.parts
                           if member.isfile():
+                              assert len(member_path.parts) > 1
                               data = bundle.extractfile(member).read()
                               relative = member.name.removeprefix('laravel-lighthouse/')
                               oid = hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
