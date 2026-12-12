@@ -20,8 +20,8 @@ ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
 EVIDENCE.mkdir(exist_ok=True)
 ALLOWED = {
-    "a8fa3b11d9c70358f27d5f8b90fd24f512801eee": ("7.2.1", "3c03d85c474b334c52abf6beb015f88e9667a803"),
-    "ebbd1183d84515e4016fde8d3a141948f85d46d5": ("8.0.0-rc.5", "72e0636370d71c0c155afe7c0540374e05df5895"),
+    "ea6134bdcc54a9d3e1d62c1d09758d263c594486": ("7.2.1", "569424c1ae993a0f7ea49c5209a1c73df1e16b81"),
+    "1c2564e76026ad5b0ab54d6eeef718be8c516edf": ("8.0.0-rc.5", "edf5829f429fa1f25f8d11e40bf9c46be5bfef5a"),
 }
 RESULTS = []
 PROCESS_CUSTODY = []
@@ -212,6 +212,7 @@ def main():
                 affected += ["--test", target]
             run("websocket-forwarding-contracts", ["cargo", "test", "--locked", "-p", "async-graphql-warp", "--test", "connection", "--", "--test-threads=1"])
             run("affected-debug", affected + ["--", "--test-threads=1"])
+            run("spawn-recovery-contracts", ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--test", "dataloader_spawn_recovery", "--", "--test-threads=1"])
             run("cancellation-contracts", ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--test", "dataloader_cancellation", "--", "--test-threads=1"])
             if package["version"].startswith("8."):
                 run("spawner-and-cache-contracts", ["cargo", "test", "--locked", "--no-default-features", "--features", "dynamic-schema,dataloader,tokio,log,apollo_persisted_queries", "--test", "closure_prerequisites", "--", "--test-threads=1"])
