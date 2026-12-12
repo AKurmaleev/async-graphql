@@ -1,0 +1,85 @@
+name: Native consumer and normal registry artifact
+on:
+  push:
+    branches: [ci/native-package-artifact-20261212]
+permissions:
+  contents: read
+jobs:
+  proof:
+    name: ${{ matrix.proof }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        proof: [ordinary-git-consumer, normal-cargo-package]
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+      PROOF: ${{ matrix.proof }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/laravel-lighthouse-rust
+          ref: 844811bf2176880c4dd5f5d93316ecb53252d4de
+          path: package
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.99.0'
+      - name: Allocate exclusive resources and run supported Cargo route
+        shell: bash
+        run: |
+          mkdir evidence consumer consumer/src
+          cp control/.github/ci/closure-consumer.rs consumer/src/main.rs
+          cp control/.github/ci/closure-consumer.toml consumer/Cargo.toml
+          cp package/.github/ci/Cargo.lock package/Cargo.lock
+          python3 - <<'PY'
+          import importlib.util, json, os, pathlib, shutil
+          root = pathlib.Path.cwd()
+          spec = importlib.util.spec_from_file_location('owned_supervisor', root/'package/.github/ci/reverb-interop.py')
+          supervisor = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(supervisor)
+          target = pathlib.Path(os.environ['RUNNER_TEMP'])/'native-closure-target'
+          assert not target.exists()
+          target.mkdir()
+          env = dict(os.environ, CARGO_TARGET_DIR=str(target))
+          mode = os.environ['PROOF']
+          print(json.dumps({'owned_target':str(target),'consumer':str(root/'consumer'),'owner':'job finally','run':os.environ['GITHUB_RUN_ID']}),flush=True)
+          try:
+              if mode == 'ordinary-git-consumer':
+                  supervisor.ROOT = root/'consumer'
+                  supervisor.checked(['cargo','generate-lockfile'],env)
+                  supervisor.checked(['cargo','run','--locked'],env,timeout=900)
+                  metadata = supervisor.checked(['cargo','metadata','--locked','--format-version=1'],env)
+                  (root/'evidence/metadata.json').write_text(metadata)
+              else:
+                  supervisor.ROOT = root/'package'
+                  supervisor.checked(['cargo','package','--locked'],env,timeout=900)
+          finally:
+              shutil.rmtree(target)
+              assert not target.exists()
+              print(json.dumps({'removed_owned_target':str(target)}),flush=True)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: artifact-${{ matrix.proof }}
+          path: |
+            evidence/
+            consumer/Cargo.toml
+            consumer/Cargo.lock
+            consumer/src/main.rs
+          if-no-files-found: error
+      - if: always()
+        name: Verify owned runtime absence and remove ephemeral consumer
+        shell: bash
+        run: |
+          test ! -e "$RUNNER_TEMP/native-closure-target"
+          rm -rf consumer
