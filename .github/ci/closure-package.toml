@@ -1,0 +1,75 @@
+[package]
+name = "laravel-lighthouse"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+authors = ["Özkan Özcan"]
+description = "OzSuite: SDL-first GraphQL server for Laravel Rust: schema directives over models and the query builder, the counterpart of nuwave/lighthouse"
+repository = "https://github.com/ozkanozcan/laravel-lighthouse-rust"
+documentation = "https://docs.rs/laravel-lighthouse"
+readme = "README.md"
+keywords = ["laravel", "graphql", "lighthouse", "ozsuite"]
+categories = ["web-programming", "database"]
+include = [
+    "src/**",
+    "examples/**",
+    "tests/**",
+    "graphql/**",
+    "Cargo.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+]
+
+[features]
+default = ["laravel", "sqlite", "search"]
+# The Laravel Rust integration: config section, service provider, the `/graphql` route, the database data source,
+# authentication and authorization, validation, rate limiting, `lighthouse:print-schema`,
+# `lighthouse:validate-schema` and the test helpers. It needs a database backend on `laravel-rust`: pick one of the
+# backend features below, or enable a backend on `laravel-rust` yourself.
+laravel = ["dep:laravel-rust", "laravel-rust/database", "dep:serde_urlencoded"]
+# SQLite backend (on by default).
+sqlite = ["laravel", "laravel-rust/database-sqlite"]
+# PostgreSQL backend: `default-features = false, features = ["laravel", "postgres"]` builds without SQLite.
+postgres = ["laravel", "laravel-rust/database-postgres"]
+# MySQL backend.
+mysql = ["laravel", "laravel-rust/database-mysql"]
+# `@search` through the framework's model search (`#[model(searchable)]`).
+search = ["laravel", "laravel-rust/search"]
+
+[dependencies]
+laravel-rust = { version = "0.3", default-features = false, optional = true }
+# Unreleased native APIs; parser/value/derive are workspace path dependencies at this same Git revision.
+async-graphql = { git = "https://github.com/AKurmaleev/async-graphql", rev = "0e8170bdda52f20add87d59c36058d96862fd5dd", version = "=7.2.1", default-features = false, features = ["dynamic-schema", "dataloader"] }
+base64 = "0.23"
+# Unpredictable private subscription identities; OS entropy failure is propagated.
+getrandom = "0.4"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+indexmap = "2"
+# The same date library as laravel-rust.
+jiff = { version = "1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_urlencoded = { version = "0.7", optional = true }
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "time"] }
+tracing = "0.1"
+
+[dev-dependencies]
+# The tests run against the framework's in-memory SQLite whichever backend the crate is built for.
+laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite", "reverb"] }
+tokio-tungstenite = "0.29"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
+
+[[example]]
+name = "plain"
+
+[[example]]
+name = "reverb_fixture"
+required-features = ["laravel"]
+
+[[example]]
+name = "app"
+required-features = ["laravel"]

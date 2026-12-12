@@ -1,0 +1,42 @@
+name: Refresh coordinated native engine lock
+on:
+  push:
+    branches: [ci/native-package-lock-20261212]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/laravel-lighthouse-rust
+          ref: 2659c863abf84e002e5cdc95b6d8b319550922b8
+          path: package
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.99.0'
+      - name: Use Cargo for only the coordinated Git-source update
+        shell: bash
+        run: |
+          cp control/.github/ci/closure-package.toml package/Cargo.toml
+          cp package/.github/ci/Cargo.lock package/Cargo.lock
+          cd package
+          cargo update -p async-graphql --precise 0e8170bdda52f20add87d59c36058d96862fd5dd
+          cargo metadata --locked --format-version=1 > ../metadata.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: coordinated-package-lock
+          path: |
+            package/Cargo.lock
+            metadata.json
+          if-no-files-found: error
