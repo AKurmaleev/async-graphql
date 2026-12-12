@@ -308,7 +308,7 @@ where
             .filter(|msg| future::ready(msg.is_text() || msg.is_binary()))
             .map(ws::Message::into_bytes);
 
-        if async_graphql::http::WebSocket::new(self.executor.clone(), stream, self.protocol)
+        let result = async_graphql::http::WebSocket::new(self.executor.clone(), stream, self.protocol)
             .connection_data(self.data)
             .on_connection_init(self.on_init)
             .on_ping(self.on_ping)
@@ -319,12 +319,11 @@ where
             })
             .map(Ok)
             .forward(self.sink)
-            .await
-            .is_err()
-        {
-            // The transport has disconnected; this unit-returning handler cannot resume
-            // forwarding.
-            return;
+            .await;
+        if let Err(transport_error) = result {
+            // The unit-returning handler treats forwarding failure as terminal; no retry or
+            // delivery acknowledgement is promised, so only the transport error is discarded.
+            drop(transport_error);
         }
     }
 }
