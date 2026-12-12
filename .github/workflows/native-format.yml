@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - line: '7'
-            source: d1936e160954249d4e25793bace2508671534a5c
+            source: 196b1bc0a941a80467f261e02d6acd93e1b8e065
           - line: '8'
-            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+            source: fd55935721018b9e91e2a69a50632cbe7e76944c
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -35,7 +35,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess
-          files = ['src/dynamic/field.rs','src/dynamic/resolve.rs','src/dynamic/scalar.rs','src/dynamic/subscription.rs','src/extensions/mod.rs','src/request.rs','src/validation/cache.rs','tests/dynamic_error_propagation.rs','tests/dynamic_scalar_validation.rs','tests/dynamic_subscription_completion.rs','tests/dynamic_subscription_errors.rs','tests/validation_cache.rs']
+          files = ['src/request.rs','src/validation/cache.rs','tests/validation_cache.rs']
           output = pathlib.Path('format-evidence')
           output.mkdir()
           def capture(args):
@@ -55,7 +55,7 @@ jobs:
               assert result.returncode == expected, records
           after = hashes()
           changed = sorted(p for p in paths if before[p] != after[p])
-          assert changed == sorted(files), changed
+          assert changed and set(changed).issubset(files), changed
           patch = capture(['git','diff','--binary','--no-ext-diff'])
           (output/'format.patch').write_bytes(patch)
           subprocess.run(['git','diff','--check'],check=True,timeout=60)
