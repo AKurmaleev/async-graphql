@@ -1,6 +1,10 @@
 #![cfg(feature = "dataloader")]
 
-use std::{collections::HashMap, sync::{Arc, Mutex}, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use async_graphql::dataloader::{DataLoader, Loader};
 use futures_util::{future::BoxFuture, poll};
@@ -21,8 +25,6 @@ impl Loader<i32> for ControlledLoader {
     }
 }
 
-
-
 #[tokio::test]
 async fn cancelled_receiver_does_not_prevent_other_batch_replies() {
     for fail in [false, true] {
@@ -30,7 +32,8 @@ async fn cancelled_receiver_does_not_prevent_other_batch_replies() {
         let queue = tasks.clone();
         let loader = DataLoader::new(ControlledLoader(fail), move |task| {
             queue.lock().unwrap().push(task);
-        }).delay(Duration::ZERO);
+        })
+        .delay(Duration::ZERO);
         let mut abandoned = Box::pin(loader.load_one(1));
         assert!(poll!(abandoned.as_mut()).is_pending());
         let mut live = Box::pin(loader.load_one(2));
