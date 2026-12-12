@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 
+assert sys.version_info >= (3, 11), "The reviewed supervisor requires Python 3.11+"
 ROOT = Path.cwd()
 ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
@@ -115,6 +116,7 @@ def provenance():
              "workflow_sha": os.environ["WORKFLOW_SHA"],
              "workflow_ref": os.environ["WORKFLOW_REF"],
              "supervisor_sha256": digest(Path(__file__).with_name("owned-process.py")),
+                          "python": sys.version,
              "source_tree": read_command(["git", "rev-parse", "HEAD^{tree}"]).strip(),
              "examples_gitlink": read_command(["git", "ls-tree", "HEAD", "examples"]).strip(),
              "rustc": read_command(["rustc", "-Vv"]), "cargo": read_command(["cargo", "-V"]),
