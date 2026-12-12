@@ -31,6 +31,8 @@ source = owned.checked(["git", "rev-parse", "HEAD"], env).strip()
 assert source == env["EXPECTED_SOURCE"]
 files = ["tests/dataloader_spawn_recovery.rs", "Cargo.lock", "src/dataloader/mod.rs"]
 identity = {name: hashlib.sha256((root / "engine" / name).read_bytes()).hexdigest() for name in files}
+(evidence / "test.rs").write_bytes((root / "engine/tests/dataloader_spawn_recovery.rs").read_bytes())
+(evidence / "Cargo.lock").write_bytes((root / "engine/Cargo.lock").read_bytes())
 features = "dataloader" if env["ENGINE_LINE"] == "7" else "dataloader,tokio"
 command = ["cargo", "test", "--locked", "--no-default-features", "--features", features, "--test", "dataloader_spawn_recovery", "--", "--test-threads=1"]
 (evidence / "identity.json").write_text(json.dumps({"source": source, "sha256": identity, "command": command}, indent=2))
