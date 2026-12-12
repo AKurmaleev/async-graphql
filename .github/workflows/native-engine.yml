@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: native-engine-final-${{ github.ref }}
+  group: native-engine-assertions-${{ github.ref }}
   cancel-in-progress: false
 
 env:
