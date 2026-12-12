@@ -24,10 +24,13 @@ async fn disconnected_sink_terminates_without_retry_or_panic() {
     let sent = attempts.clone();
     let sink = sink::unfold((), move |(), _: Message| {
         *sent.lock().unwrap() += 1;
-        future::ready(Err::<(), _>(io::Error::new(io::ErrorKind::BrokenPipe, "peer disconnected")))
+        future::ready(Err::<(), _>(io::Error::new(
+            io::ErrorKind::BrokenPipe,
+            "peer disconnected",
+        )))
     });
-    let input = stream::iter([Ok(Message::text(r#"{"type":"connection_init"}"#))])
-        .chain(stream::pending());
+    let input =
+        stream::iter([Ok(Message::text(r#"{"type":"connection_init"}"#))]).chain(stream::pending());
     let connection = GraphQLWebSocket::new_with_pair(
         sink,
         input,
@@ -46,7 +49,9 @@ async fn successful_connection_acknowledges_then_terminates() {
     let messages = Arc::new(Mutex::new(Vec::new()));
     let sent = messages.clone();
     let sink = sink::unfold((), move |(), message: Message| {
-        sent.lock().unwrap().push(message.to_str().unwrap().to_owned());
+        sent.lock()
+            .unwrap()
+            .push(message.to_str().unwrap().to_owned());
         future::ready(Ok::<(), io::Error>(()))
     });
     let input = stream::iter([
