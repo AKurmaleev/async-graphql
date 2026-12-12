@@ -127,7 +127,7 @@ impl<K: Send + Sync + Hash + Eq + Clone + 'static, T: Loader<K>> Drop for Delaye
         let abandoned = self
             .0
             .lock()
-            .unwrap_or_else(|error| error.into_inner())
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
         drop(abandoned);
     }
