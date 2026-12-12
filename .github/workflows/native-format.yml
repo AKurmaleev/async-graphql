@@ -1,0 +1,72 @@
+name: Allowlisted native engine formatting patch
+on:
+  push:
+    branches: [ci/native-engine-format-20261212]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  patch:
+    name: Nightly patch (${{ matrix.line }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7'
+            source: d1936e160954249d4e25793bace2508671534a5c
+          - line: '8'
+            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.source }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: nightly-2025-04-09
+          components: rustfmt
+      - name: Generate only the allowlisted formatter patch
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          RUSTUP_TOOLCHAIN: nightly-2025-04-09
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          files = ['src/dynamic/field.rs','src/dynamic/resolve.rs','src/dynamic/scalar.rs','src/dynamic/subscription.rs','src/extensions/mod.rs','src/request.rs','src/validation/cache.rs','tests/dynamic_error_propagation.rs','tests/dynamic_scalar_validation.rs','tests/dynamic_subscription_completion.rs','tests/dynamic_subscription_errors.rs','tests/validation_cache.rs']
+          output = pathlib.Path('format-evidence')
+          output.mkdir()
+          def capture(args):
+              return subprocess.check_output(args, timeout=60)
+          assert capture(['git','rev-parse','HEAD']).decode().strip() == os.environ['EXPECTED_SOURCE']
+          assert not capture(['git','status','--porcelain']).strip()
+          paths = [p for p in capture(['git','ls-files','-z']).decode().split('\0') if p and pathlib.Path(p).is_file()]
+          def hashes():
+              return {p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in paths}
+          before = hashes()
+          command = ['rustfmt','--config-path','.rustfmt.toml','--config','skip_children=true'] + files
+          records = []
+          for label,args,expected in [('red',command+['--check'],1),('format',command,0),('green',command+['--check'],0)]:
+              with (output/(label+'.log')).open('wb') as log:
+                  result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+              records.append({'step':label,'argv':args,'exit':result.returncode})
+              assert result.returncode == expected, records
+          after = hashes()
+          changed = sorted(p for p in paths if before[p] != after[p])
+          assert changed == sorted(files), changed
+          patch = capture(['git','diff','--binary','--no-ext-diff'])
+          (output/'format.patch').write_bytes(patch)
+          subprocess.run(['git','diff','--check'],check=True,timeout=60)
+          evidence = {'source_sha':os.environ['EXPECTED_SOURCE'],'workflow_sha':os.environ['WORKFLOW_SHA'],'rustfmt':capture(['rustfmt','--version']).decode(),'config_sha256':before['.rustfmt.toml'],'allowed':files,'changed':changed,'records':records,'before':before,'after':after,'patch_sha256':hashlib.sha256(patch).hexdigest()}
+          (output/'provenance.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          print(json.dumps({'changed':changed,'records':records,'patch_sha256':evidence['patch_sha256']}))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-format-${{ matrix.line }}
+          path: format-evidence/
+          retention-days: 14
+          if-no-files-found: error
