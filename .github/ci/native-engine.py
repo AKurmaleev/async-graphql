@@ -20,8 +20,8 @@ ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
 EVIDENCE.mkdir(exist_ok=True)
 ALLOWED = {
-    "ea6134bdcc54a9d3e1d62c1d09758d263c594486": ("7.2.1", "569424c1ae993a0f7ea49c5209a1c73df1e16b81"),
-    "1c2564e76026ad5b0ab54d6eeef718be8c516edf": ("8.0.0-rc.5", "edf5829f429fa1f25f8d11e40bf9c46be5bfef5a"),
+    "092793e3e3cb3d77054d1ade339e1598c8e31358": ("7.2.1", "9966635bf0ec1c553cf82a6916ec8afe171dfcd1"),
+    "50aedfd8fc7c64f4968dad79b08c10bb7e169c83": ("8.0.0-rc.5", "eb48c5231ef7e7cf74d9a6cf38f0c78ad9dab365"),
 }
 RESULTS = []
 PROCESS_CUSTODY = []
