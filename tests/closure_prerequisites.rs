@@ -76,5 +76,8 @@ async fn duplicate_persisted_query_keeps_the_first_document() {
     cache
         .set("same-key".into(), parse_query("{ second }").unwrap())
         .await;
-    assert_eq!(cache.get("same-key".into()).await, Some(original));
+    assert_eq!(
+        serde_json::to_value(cache.get("same-key".into()).await).unwrap(),
+        serde_json::to_value(Some(original)).unwrap()
+    );
 }
