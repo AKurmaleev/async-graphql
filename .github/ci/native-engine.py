@@ -16,8 +16,8 @@ ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
 EVIDENCE.mkdir(exist_ok=True)
 ALLOWED = {
-    "b86e949d0dff18169bc1f1aeec95e1c66ba9dd9d": ("7.2.1", "86a19327ec14e20b702de79b5a761fb735ac2428"),
-    "bdb632bb7d72b612f931ebbe0cf3ca289cfaab82": ("8.0.0-rc.5", "82cd1f15c2a66c6134be6b93e3ac6331847934c6"),
+    "0e8170bdda52f20add87d59c36058d96862fd5dd": ("7.2.1", "c7f61a3fc7f7cb3b50b7df989255969999c15b7c"),
+    "10b3580d94c15d2648fc16fcf100ac1b4c45351d": ("8.0.0-rc.5", "765474270376c0f72423045695dee40aea0dba97"),
 }
 RESULTS = []
 
@@ -182,7 +182,7 @@ def main():
                     ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--features", features,
                      "--message-format=json"] + lint_flags, cwd, env=environment)
             comparison = {"baseline_sha": os.environ["EXPECTED_BASELINE"],
-                          "note": "Failures remain blocking even if diagnostic multisets match; source snippets, not line numbers, pair diagnostics."}
+                          "note": "Both feature and independently committed prerequisite-only baselines must pass unchanged strict flags; original upstream red diagnostics remain retained separately."}
             for scope in ("core", "workspace"):
                 head = strict_diagnostics("strict-" + scope + "-head")
                 base = strict_diagnostics("strict-" + scope + "-baseline")
@@ -202,10 +202,15 @@ def main():
             for target in tests:
                 affected += ["--test", target]
             run("affected-debug", affected + ["--", "--test-threads=1"])
+            run("cancellation-contracts", ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--test", "dataloader_cancellation", "--", "--test-threads=1"])
+            if package["version"].startswith("8."):
+                run("spawner-and-cache-contracts", ["cargo", "test", "--locked", "--no-default-features", "--features", "dynamic-schema,dataloader,tokio,log,apollo_persisted_queries", "--test", "closure_prerequisites", "--", "--test-threads=1"])
+            run("parser-codegen-freshness", ["cargo", "test", "--locked", "-p", "async-graphql-parser", "--test", "codegen"])
             run("parser-contracts", ["cargo", "test", "--locked", "-p", "async-graphql-parser", "--lib", "--test", "recursion_limit", "--", "--test-threads=1"])
             run("affected-doctests", ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--doc"])
             if os.environ["TEST_TOOLCHAIN"] == "stable":
                 run("affected-release", affected[:2] + ["--release"] + affected[2:] + ["--", "--test-threads=1"])
+            run("wasm-no-defaults", ["cargo", "check", "--locked", "--no-default-features", "--target", "wasm32-unknown-unknown"])
             run("upstream-build-all-features", ["cargo", "build", "--locked", "--all-features"])
             run("upstream-build-except-boxed", ["cargo", "build", "--locked", "--features", features])
             run("upstream-workspace-build", ["cargo", "build", "--locked", "--workspace"])

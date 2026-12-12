@@ -30,9 +30,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: b86e949d0dff18169bc1f1aeec95e1c66ba9dd9d
+            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
           - line: '8.0.0-rc.5'
-            source: bdb632bb7d72b612f931ebbe0cf3ca289cfaab82
+            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -66,6 +66,9 @@ jobs:
             evidence/
           retention-days: 14
           if-no-files-found: error
+      - name: Dispose only exclusive job build directories
+        if: always()
+        run: rm -rf engine/target engine/examples/target head-target baseline-target
 
   verify:
     name: Native tests and upstream checks (${{ matrix.line }}, ${{ matrix.rust }})
@@ -79,9 +82,9 @@ jobs:
         rust: ['1.89.0', stable]
         include:
           - line: '7.2.1'
-            source: b86e949d0dff18169bc1f1aeec95e1c66ba9dd9d
+            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
           - line: '8.0.0-rc.5'
-            source: bdb632bb7d72b612f931ebbe0cf3ca289cfaab82
+            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -99,6 +102,7 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
           components: clippy
+          targets: wasm32-unknown-unknown
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: resolution-${{ matrix.line }}
@@ -118,6 +122,9 @@ jobs:
           path: evidence/
           retention-days: 14
           if-no-files-found: error
+      - name: Dispose only exclusive job build directories
+        if: always()
+        run: rm -rf engine/target engine/examples/target head-target baseline-target
 
   format:
     name: Upstream nightly formatting (${{ matrix.line }})
@@ -128,9 +135,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: b86e949d0dff18169bc1f1aeec95e1c66ba9dd9d
+            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
           - line: '8.0.0-rc.5'
-            source: bdb632bb7d72b612f931ebbe0cf3ca289cfaab82
+            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -161,6 +168,9 @@ jobs:
           path: evidence/
           retention-days: 14
           if-no-files-found: error
+      - name: Dispose only exclusive job build directories
+        if: always()
+        run: rm -rf engine/target engine/examples/target head-target baseline-target
 
   strict:
     name: Blocking strict Clippy and clean baseline (${{ matrix.line }})
@@ -172,11 +182,11 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: b86e949d0dff18169bc1f1aeec95e1c66ba9dd9d
-            baseline: 86a19327ec14e20b702de79b5a761fb735ac2428
+            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
+            baseline: c7f61a3fc7f7cb3b50b7df989255969999c15b7c
           - line: '8.0.0-rc.5'
-            source: bdb632bb7d72b612f931ebbe0cf3ca289cfaab82
-            baseline: 82cd1f15c2a66c6134be6b93e3ac6331847934c6
+            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
+            baseline: 765474270376c0f72423045695dee40aea0dba97
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -217,3 +227,6 @@ jobs:
           path: evidence/
           retention-days: 14
           if-no-files-found: error
+      - name: Dispose only exclusive job build directories
+        if: always()
+        run: rm -rf engine/target engine/examples/target head-target baseline-target
