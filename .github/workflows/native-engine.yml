@@ -1,0 +1,219 @@
+name: Native engine exact-source verification
+
+on:
+  push:
+    branches: [ci/native-engine-verification-20261212]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-engine-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_TERM_COLOR: never
+  CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+
+jobs:
+  resolve:
+    name: Resolve public dependency graph (${{ matrix.line }})
+    if: github.repository == 'AKurmaleev/async-graphql'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7.2.1'
+            source: d1936e160954249d4e25793bace2508671534a5c
+          - line: '8.0.0-rc.5'
+            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: ${{ matrix.source }}
+          path: engine
+          submodules: true
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.89.0'
+      - name: Resolve once; retain immutable source and lock provenance
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: python3 control/.github/ci/native-engine.py resolve
+      - name: Retain resolution evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: resolution-${{ matrix.line }}
+          path: |
+            engine/Cargo.lock
+            engine/examples/Cargo.lock
+            evidence/
+          retention-days: 14
+          if-no-files-found: error
+
+  verify:
+    name: Native tests and upstream checks (${{ matrix.line }}, ${{ matrix.rust }})
+    needs: resolve
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        line: ['7.2.1', '8.0.0-rc.5']
+        rust: ['1.89.0', stable]
+        include:
+          - line: '7.2.1'
+            source: d1936e160954249d4e25793bace2508671534a5c
+          - line: '8.0.0-rc.5'
+            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: ${{ matrix.source }}
+          path: engine
+          submodules: true
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: clippy
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: resolution-${{ matrix.line }}
+          path: resolution
+      - name: Run real tests and unsuppressed upstream checks
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          TEST_TOOLCHAIN: ${{ matrix.rust }}
+        run: python3 control/.github/ci/native-engine.py verify
+      - name: Retain commands, logs and provenance even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verification-${{ matrix.line }}-${{ matrix.rust }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
+
+  format:
+    name: Upstream nightly formatting (${{ matrix.line }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7.2.1'
+            source: d1936e160954249d4e25793bace2508671534a5c
+          - line: '8.0.0-rc.5'
+            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: ${{ matrix.source }}
+          path: engine
+          submodules: true
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: nightly-2025-04-09
+          components: rustfmt
+      - name: Check root and exact gitlinked examples formatting
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: python3 control/.github/ci/native-engine.py format
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: formatting-${{ matrix.line }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
+
+  strict:
+    name: Blocking strict Clippy and clean baseline (${{ matrix.line }})
+    needs: resolve
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7.2.1'
+            source: d1936e160954249d4e25793bace2508671534a5c
+            baseline: 86a19327ec14e20b702de79b5a761fb735ac2428
+          - line: '8.0.0-rc.5'
+            source: 94ecdbfc92ffba053a7162f1810483c9e3f76609
+            baseline: 82cd1f15c2a66c6134be6b93e3ac6331847934c6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: ${{ matrix.source }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: async-graphql/async-graphql
+          ref: ${{ matrix.baseline }}
+          path: baseline
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: resolution-${{ matrix.line }}
+          path: resolution
+      - name: Compare without suppressing or converting failed gates to success
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+          EXPECTED_BASELINE: ${{ matrix.baseline }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: python3 control/.github/ci/native-engine.py strict
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: strict-${{ matrix.line }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
