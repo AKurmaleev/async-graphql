@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: AKurmaleev/laravel-lighthouse-rust
-          ref: 253a1f7e93cdc982583d553a8f358d70491c8419
+          ref: a285d859de7ee2f9a965a4365a848ef119aeeb89
           path: package
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1

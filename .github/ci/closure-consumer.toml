@@ -6,7 +6,7 @@ rust-version = "1.99"
 publish = false
 
 [dependencies]
-laravel-lighthouse = { git = "https://github.com/AKurmaleev/laravel-lighthouse-rust", rev = "253a1f7e93cdc982583d553a8f358d70491c8419", default-features = false }
+laravel-lighthouse = { git = "https://github.com/AKurmaleev/laravel-lighthouse-rust", rev = "a285d859de7ee2f9a965a4365a848ef119aeeb89", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt"] }
