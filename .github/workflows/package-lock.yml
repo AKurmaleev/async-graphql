@@ -30,7 +30,7 @@ jobs:
           cp control/.github/ci/closure-package.toml package/Cargo.toml
           cp package/.github/ci/Cargo.lock package/Cargo.lock
           cd package
-          cargo update -p async-graphql --precise ea6134bdcc54a9d3e1d62c1d09758d263c594486
+          cargo update -p async-graphql --precise 092793e3e3cb3d77054d1ade339e1598c8e31358
           cargo metadata --locked --format-version=1 > ../metadata.json
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

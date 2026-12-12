@@ -42,7 +42,7 @@ search = ["laravel", "laravel-rust/search"]
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false, optional = true }
 # Unreleased native APIs; parser/value/derive are workspace path dependencies at this same Git revision.
-async-graphql = { git = "https://github.com/AKurmaleev/async-graphql", rev = "ea6134bdcc54a9d3e1d62c1d09758d263c594486", version = "=7.2.1", default-features = false, features = ["dynamic-schema", "dataloader"] }
+async-graphql = { git = "https://github.com/AKurmaleev/async-graphql", rev = "092793e3e3cb3d77054d1ade339e1598c8e31358", version = "=7.2.1", default-features = false, features = ["dynamic-schema", "dataloader"] }
 base64 = "0.23"
 # Unpredictable private subscription identities; OS entropy failure is propagated.
 getrandom = "0.4"
