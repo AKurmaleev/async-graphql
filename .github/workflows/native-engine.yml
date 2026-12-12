@@ -30,9 +30,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: d6f40a0717f97f88700771fda7d32a8013fc59c6
+            source: a770905b6a3d03e73d9eba623f7492197417fc79
           - line: '8.0.0-rc.5'
-            source: f171a211d48859bfa97c7eb28811c2a5a3c9cf9d
+            source: caf229ed34bda353a6d6cdeeef09d593610cc528
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -68,7 +68,9 @@ jobs:
           if-no-files-found: error
       - name: Dispose only exclusive job build directories
         if: always()
-        run: rm -rf engine/target engine/examples/target head-target baseline-target
+        run: |
+          rm -rf engine/target engine/examples/target head-target baseline-target
+          test ! -e engine/target && test ! -e engine/examples/target && test ! -e head-target && test ! -e baseline-target
 
   verify:
     name: Native tests and upstream checks (${{ matrix.line }}, ${{ matrix.rust }})
@@ -82,9 +84,9 @@ jobs:
         rust: ['1.89.0', stable]
         include:
           - line: '7.2.1'
-            source: d6f40a0717f97f88700771fda7d32a8013fc59c6
+            source: a770905b6a3d03e73d9eba623f7492197417fc79
           - line: '8.0.0-rc.5'
-            source: f171a211d48859bfa97c7eb28811c2a5a3c9cf9d
+            source: caf229ed34bda353a6d6cdeeef09d593610cc528
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -124,7 +126,9 @@ jobs:
           if-no-files-found: error
       - name: Dispose only exclusive job build directories
         if: always()
-        run: rm -rf engine/target engine/examples/target head-target baseline-target
+        run: |
+          rm -rf engine/target engine/examples/target head-target baseline-target
+          test ! -e engine/target && test ! -e engine/examples/target && test ! -e head-target && test ! -e baseline-target
 
   format:
     name: Upstream nightly formatting (${{ matrix.line }})
@@ -135,9 +139,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: d6f40a0717f97f88700771fda7d32a8013fc59c6
+            source: a770905b6a3d03e73d9eba623f7492197417fc79
           - line: '8.0.0-rc.5'
-            source: f171a211d48859bfa97c7eb28811c2a5a3c9cf9d
+            source: caf229ed34bda353a6d6cdeeef09d593610cc528
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -170,7 +174,9 @@ jobs:
           if-no-files-found: error
       - name: Dispose only exclusive job build directories
         if: always()
-        run: rm -rf engine/target engine/examples/target head-target baseline-target
+        run: |
+          rm -rf engine/target engine/examples/target head-target baseline-target
+          test ! -e engine/target && test ! -e engine/examples/target && test ! -e head-target && test ! -e baseline-target
 
   strict:
     name: Blocking strict Clippy and clean baseline (${{ matrix.line }})
@@ -182,11 +188,11 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: d6f40a0717f97f88700771fda7d32a8013fc59c6
-            baseline: 210ae0604401bd7a042d32efa797ed454d0930fd
+            source: a770905b6a3d03e73d9eba623f7492197417fc79
+            baseline: 3ff0b2007abe947d80836e421e34b764ac3fa2b4
           - line: '8.0.0-rc.5'
-            source: f171a211d48859bfa97c7eb28811c2a5a3c9cf9d
-            baseline: ee896ac55c9deb983203c2c3cfce0b5b354ab719
+            source: caf229ed34bda353a6d6cdeeef09d593610cc528
+            baseline: b7c2391a4c8d402ff959886227006668f6d3a603
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -229,4 +235,6 @@ jobs:
           if-no-files-found: error
       - name: Dispose only exclusive job build directories
         if: always()
-        run: rm -rf engine/target engine/examples/target head-target baseline-target
+        run: |
+          rm -rf engine/target engine/examples/target head-target baseline-target
+          test ! -e engine/target && test ! -e engine/examples/target && test ! -e head-target && test ! -e baseline-target

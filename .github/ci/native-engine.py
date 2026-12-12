@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Fork-only, native Linux verification; never changes approved source refs."""
 import collections
+import contextlib
+import importlib.util
+import io
 import hashlib
 import json
 import os
@@ -16,10 +19,26 @@ ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
 EVIDENCE.mkdir(exist_ok=True)
 ALLOWED = {
-    "d6f40a0717f97f88700771fda7d32a8013fc59c6": ("7.2.1", "210ae0604401bd7a042d32efa797ed454d0930fd"),
-    "f171a211d48859bfa97c7eb28811c2a5a3c9cf9d": ("8.0.0-rc.5", "ee896ac55c9deb983203c2c3cfce0b5b354ab719"),
+    "a770905b6a3d03e73d9eba623f7492197417fc79": ("7.2.1", "3ff0b2007abe947d80836e421e34b764ac3fa2b4"),
+    "caf229ed34bda353a6d6cdeeef09d593610cc528": ("8.0.0-rc.5", "b7c2391a4c8d402ff959886227006668f6d3a603"),
 }
 RESULTS = []
+PROCESS_CUSTODY = []
+_spec = importlib.util.spec_from_file_location("owned_process", Path(__file__).with_name("owned-process.py"))
+SUPERVISOR = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(SUPERVISOR)
+_original_cleanup = SUPERVISOR.cleanup_command
+
+
+def record_cleanup(child, start):
+    errors = _original_cleanup(child, start)
+    PROCESS_CUSTODY.append({"pid": child.pid, "start": start, "cleanup_errors": errors,
+                            "returncode": child.returncode})
+    (EVIDENCE / "process-custody.json").write_text(json.dumps(PROCESS_CUSTODY, indent=2) + "\n")
+    return errors
+
+
+SUPERVISOR.cleanup_command = record_cleanup
 
 
 def save(name, value):
@@ -31,48 +50,33 @@ def digest(path):
 
 
 def read_command(args, cwd=ENGINE):
-    return subprocess.check_output(args, cwd=cwd, timeout=120, text=True)
+    SUPERVISOR.ROOT = cwd
+    with contextlib.redirect_stdout(io.StringIO()):
+        return SUPERVISOR.checked(args, dict(os.environ), timeout=120)
 
 
 def run(name, args, cwd=ENGINE, timeout=1200, env=None):
-    """Every child has a private process group and checked, bounded finalization."""
+    """Reuse the package's independently qualified, identity-anchored Linux supervisor."""
     log = EVIDENCE / (name + ".log")
     started = time.monotonic()
     print(json.dumps({"start": name, "argv": args, "cwd": str(cwd)}), flush=True)
     timed_out = False
     cleanup_errors = []
-    with log.open("w", encoding="utf-8") as output:
-        process = subprocess.Popen(args, cwd=cwd, env=env, stdout=output,
-                                   stderr=subprocess.STDOUT, start_new_session=True)
+    code = 0
+    SUPERVISOR.ROOT = cwd
+    with log.open("w", encoding="utf-8") as output, contextlib.redirect_stdout(output):
         try:
-            code = process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            timed_out = True
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            except OSError as error:
-                cleanup_errors.append(str(error))
-            try:
-                code = process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                except OSError as error:
-                    cleanup_errors.append(str(error))
-                code = process.wait(timeout=10)
+            SUPERVISOR.checked(args, env if env is not None else dict(os.environ), timeout=timeout)
+        except Exception as error:
+            code = 1
+            timed_out = isinstance(error, subprocess.TimeoutExpired)
+            cleanup_errors = list(getattr(error, "__notes__", []))
+            print(str(error), flush=True)
         finally:
-            if process.poll() is None:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                except OSError as error:
-                    cleanup_errors.append(str(error))
-                process.wait(timeout=10)
+            if PROCESS_CUSTODY:
+                cleanup_errors.extend(PROCESS_CUSTODY[-1]["cleanup_errors"])
+                if code == 0 and PROCESS_CUSTODY[-1]["returncode"] != 0:
+                    code = PROCESS_CUSTODY[-1]["returncode"] or 1
     text = log.read_text(encoding="utf-8", errors="replace")
     summaries = [line for line in text.splitlines() if line.startswith("test result:")]
     result = {"name": name, "argv": args, "cwd": str(cwd), "exit": code,
@@ -110,6 +114,7 @@ def provenance():
     value = {"tested_source_sha": source, "version": ALLOWED[source][0],
              "workflow_sha": os.environ["WORKFLOW_SHA"],
              "workflow_ref": os.environ["WORKFLOW_REF"],
+             "supervisor_sha256": digest(Path(__file__).with_name("owned-process.py")),
              "source_tree": read_command(["git", "rev-parse", "HEAD^{tree}"]).strip(),
              "examples_gitlink": read_command(["git", "ls-tree", "HEAD", "examples"]).strip(),
              "rustc": read_command(["rustc", "-Vv"]), "cargo": read_command(["cargo", "-V"]),
@@ -201,6 +206,7 @@ def main():
             affected = ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--lib"]
             for target in tests:
                 affected += ["--test", target]
+            run("websocket-forwarding-contracts", ["cargo", "test", "--locked", "-p", "async-graphql-warp", "--test", "connection", "--", "--test-threads=1"])
             run("affected-debug", affected + ["--", "--test-threads=1"])
             run("cancellation-contracts", ["cargo", "test", "--locked", "-p", "async-graphql", "--no-default-features", "--features", core, "--test", "dataloader_cancellation", "--", "--test-threads=1"])
             if package["version"].startswith("8."):
