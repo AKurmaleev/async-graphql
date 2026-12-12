@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
+            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
           - line: '8.0.0-rc.5'
             source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
@@ -82,7 +82,7 @@ jobs:
         rust: ['1.89.0', stable]
         include:
           - line: '7.2.1'
-            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
+            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
           - line: '8.0.0-rc.5'
             source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
@@ -135,7 +135,7 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
+            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
           - line: '8.0.0-rc.5'
             source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
     steps:
@@ -182,7 +182,7 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 0e8170bdda52f20add87d59c36058d96862fd5dd
+            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
             baseline: c7f61a3fc7f7cb3b50b7df989255969999c15b7c
           - line: '8.0.0-rc.5'
             source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
