@@ -1,0 +1,48 @@
+name: Native prerequisite regression proof
+on:
+  push:
+    branches: [ci/native-prerequisite-red-20261212]
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: bdb632bb7d72b612f931ebbe0cf3ca289cfaab82
+          path: engine
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: stable
+      - name: Identical public regression test on unfixed source
+        env:
+          CARGO_BUILD_JOBS: '2'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+        run: |
+          mkdir evidence
+          cp control/.github/ci/closure_contracts8.rs engine/tests/closure_prerequisites.rs
+          sha256sum engine/tests/closure_prerequisites.rs > evidence/test.sha256
+          cd engine
+          cargo generate-lockfile
+          timeout --kill-after=10s 900 cargo test --locked --no-default-features --features dynamic-schema,dataloader,tokio,log,apollo_persisted_queries --test closure_prerequisites -- --test-threads=1 2>&1 | tee ../evidence/red.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prerequisite-red
+          path: |
+            evidence/
+            engine/Cargo.lock
+          if-no-files-found: error
+      - if: always()
+        name: Remove only task-owned runner resources
+        run: rm -rf engine/target engine/tests/closure_prerequisites.rs
