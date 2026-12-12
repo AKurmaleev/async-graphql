@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        proof: [ordinary-git-consumer, normal-cargo-package]
+        proof: [ordinary-git-consumer, normal-cargo-package, git-source-archive]
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -41,7 +41,7 @@ jobs:
           cp control/.github/ci/closure-consumer.toml consumer/Cargo.toml
           cp package/.github/ci/Cargo.lock package/Cargo.lock
           python3 - <<'PY'
-          import importlib.util, json, os, pathlib, shutil
+          import hashlib, importlib.util, json, os, pathlib, shutil, sys, tarfile
           root = pathlib.Path.cwd()
           spec = importlib.util.spec_from_file_location('owned_supervisor', root/'package/.github/ci/reverb-interop.py')
           supervisor = importlib.util.module_from_spec(spec)
@@ -49,6 +49,8 @@ jobs:
           target = pathlib.Path(os.environ['RUNNER_TEMP'])/'native-closure-target'
           assert not target.exists()
           target.mkdir()
+          extracted = root/'source-extract'
+          assert not extracted.exists()
           env = dict(os.environ, CARGO_TARGET_DIR=str(target))
           mode = os.environ['PROOF']
           print(json.dumps({'owned_target':str(target),'consumer':str(root/'consumer'),'owner':'job finally','run':os.environ['GITHUB_RUN_ID']}),flush=True)
@@ -59,13 +61,52 @@ jobs:
                   supervisor.checked(['cargo','run','--locked'],env,timeout=900)
                   metadata = supervisor.checked(['cargo','metadata','--locked','--format-version=1'],env)
                   (root/'evidence/metadata.json').write_text(metadata)
+              elif mode == 'git-source-archive':
+                  supervisor.ROOT = root/'package'
+                  source = supervisor.checked(['git','rev-parse','HEAD'],env).strip()
+                  archive = root/'evidence/source.tar'
+                  supervisor.checked(['git','archive','--format=tar','--prefix=laravel-lighthouse/','--output',str(archive),source],env)
+                  listing = supervisor.checked(['git','ls-tree','-r',source],env)
+                  expected = {line.split('\t',1)[1]:line.split()[2] for line in listing.splitlines()}
+                  verified = {}
+                  print(json.dumps({'owned_extract':str(extracted),'custodian':'job finally'}),flush=True)
+                  with tarfile.open(archive) as bundle:
+                      assert bundle.pax_headers.get('comment') == source
+                      assert sum(member.size for member in bundle.getmembers()) < 32*1024*1024
+                      for member in bundle.getmembers():
+                          assert member.isdir() or member.isfile()
+                          assert member.name.startswith('laravel-lighthouse/') and '..' not in pathlib.PurePosixPath(member.name).parts
+                          if member.isfile():
+                              data = bundle.extractfile(member).read()
+                              relative = member.name.removeprefix('laravel-lighthouse/')
+                              oid = hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()
+                              assert oid == expected[relative]
+                              verified[relative] = hashlib.sha256(data).hexdigest()
+                      assert set(verified) == set(expected)
+                      bundle.extractall(extracted,filter='data')
+                  (root/'evidence/archive-verification.json').write_text(json.dumps({'source':source,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'files':verified},indent=2))
+                  supervisor.ROOT = extracted/'laravel-lighthouse'
+                  shutil.copyfile(supervisor.ROOT/'.github/ci/Cargo.lock',supervisor.ROOT/'Cargo.lock')
+                  supervisor.checked(['cargo','check','--locked','--no-default-features','--lib'],env,timeout=900)
               else:
                   supervisor.ROOT = root/'package'
                   supervisor.checked(['cargo','package','--locked'],env,timeout=900)
           finally:
-              shutil.rmtree(target)
-              assert not target.exists()
-              print(json.dumps({'removed_owned_target':str(target)}),flush=True)
+              primary = sys.exception()
+              errors = []
+              for owned in (target,extracted):
+                  try:
+                      if owned.exists():
+                          shutil.rmtree(owned)
+                      assert not owned.exists()
+                      print(json.dumps({'removed_owned_path':str(owned)}),flush=True)
+                  except (OSError,AssertionError) as error:
+                      errors.append(str(error))
+              if errors:
+                  if primary is not None:
+                      primary.add_note('Owned cleanup failures: '+'; '.join(errors))
+                  else:
+                      raise RuntimeError('; '.join(errors))
           PY
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -82,4 +123,5 @@ jobs:
         shell: bash
         run: |
           test ! -e "$RUNNER_TEMP/native-closure-target"
+          test ! -e source-extract
           rm -rf consumer
