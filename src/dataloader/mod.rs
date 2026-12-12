@@ -105,11 +105,17 @@ struct PendingRequests<K: Send + Sync + Hash + Eq + Clone + 'static, T: Loader<K
 
 impl<K: Send + Sync + Hash + Eq + Clone + 'static, T: Loader<K>> PendingRequests<K, T> {
     fn new() -> Self {
-        Self { keys: HashSet::new(), pending: Vec::new() }
+        Self {
+            keys: HashSet::new(),
+            pending: Vec::new(),
+        }
     }
 
     fn take(&mut self) -> KeysAndSender<K, T> {
-        (std::mem::take(&mut self.keys), std::mem::take(&mut self.pending))
+        (
+            std::mem::take(&mut self.keys),
+            std::mem::take(&mut self.pending),
+        )
     }
 }
 
@@ -121,7 +127,11 @@ impl<K: Send + Sync + Hash + Eq + Clone + 'static, T: Loader<K>> Drop for Delaye
     fn drop(&mut self) {
         // Rejection or cancellation must close every queued reply. Poison recovery is
         // only for draining, never for resuming normal access to an invalid queue.
-        let abandoned = self.0.lock().unwrap_or_else(|error| error.into_inner()).take();
+        let abandoned = self
+            .0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take();
         drop(abandoned);
     }
 }
@@ -136,7 +146,10 @@ impl<K: Send + Sync + Hash + Eq + Clone + 'static, T: Loader<K>> Requests<K, T> 
     }
 
     fn take(&mut self) -> KeysAndSender<K, T> {
-        let batch = std::mem::replace(&mut self.batch, Arc::new(Mutex::new(PendingRequests::new())));
+        let batch = std::mem::replace(
+            &mut self.batch,
+            Arc::new(Mutex::new(PendingRequests::new())),
+        );
         let mut batch = batch.lock().unwrap();
         batch.take()
     }
@@ -334,13 +347,13 @@ impl<T, C: CacheFactory> DataLoader<T, C> {
     ///
     /// # Panics
     ///
-    /// Panics if the configured spawner rejects or panics, or a load task ends without
-    /// delivering its batch. When unwinding is supported, dropping a delayed task
-    /// drains its queued batch and wakes its callers with a panic. Later calls can
-    /// schedule that batch again. Already detached batches and newer queued batches
-    /// are not cancelled by this cleanup. The spawner must arrange execution or drop
-    /// a rejected task; leaking a task or falsely reporting acceptance cannot guarantee
-    /// progress.
+    /// Panics if the configured spawner rejects or panics, or a load task ends
+    /// without delivering its batch. When unwinding is supported, dropping
+    /// a delayed task drains its queued batch and wakes its callers with a
+    /// panic. Later calls can schedule that batch again. Already detached
+    /// batches and newer queued batches are not cancelled by this cleanup.
+    /// The spawner must arrange execution or drop a rejected task; leaking
+    /// a task or falsely reporting acceptance cannot guarantee progress.
     #[cfg_attr(feature = "tracing", instrument(skip_all))]
     pub async fn load_many<K, I>(&self, keys: I) -> Result<HashMap<K, T::Value>, T::Error>
     where
@@ -365,7 +378,6 @@ impl<T, C: CacheFactory> DataLoader<T, C> {
                 .or_insert_with(|| Box::new(Requests::<K, T>::new(&self.cache_factory)));
 
             let typed_requests = entry.downcast_mut::<Requests<K, T>>().unwrap();
-
 
             let mut keys_set = HashSet::new();
             let mut use_cache_values = HashMap::new();
@@ -465,7 +477,8 @@ impl<T, C: CacheFactory> DataLoader<T, C> {
             Action::Delay => {}
         }
 
-        rx.await.expect("DataLoader load task ended before delivering its batch")
+        rx.await
+            .expect("DataLoader load task ended before delivering its batch")
     }
 
     /// Feed some data into the cache.
