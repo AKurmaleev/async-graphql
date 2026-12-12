@@ -30,9 +30,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
+            source: f5dfa4310c8033279e4e85e6a5cf347f938a8168
           - line: '8.0.0-rc.5'
-            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
+            source: d61930c65f82bf7481d133debefe064c22568cc4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -82,9 +82,9 @@ jobs:
         rust: ['1.89.0', stable]
         include:
           - line: '7.2.1'
-            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
+            source: f5dfa4310c8033279e4e85e6a5cf347f938a8168
           - line: '8.0.0-rc.5'
-            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
+            source: d61930c65f82bf7481d133debefe064c22568cc4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -135,9 +135,9 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
+            source: f5dfa4310c8033279e4e85e6a5cf347f938a8168
           - line: '8.0.0-rc.5'
-            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
+            source: d61930c65f82bf7481d133debefe064c22568cc4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -182,11 +182,11 @@ jobs:
       matrix:
         include:
           - line: '7.2.1'
-            source: 7f544dbf13c0972680fbb01db1dba8ebe3e7b60c
-            baseline: c7f61a3fc7f7cb3b50b7df989255969999c15b7c
+            source: f5dfa4310c8033279e4e85e6a5cf347f938a8168
+            baseline: 89a4168e4ecfe08673439f83459884e44de29996
           - line: '8.0.0-rc.5'
-            source: 10b3580d94c15d2648fc16fcf100ac1b4c45351d
-            baseline: 765474270376c0f72423045695dee40aea0dba97
+            source: d61930c65f82bf7481d133debefe064c22568cc4
+            baseline: fe438a166340b6bbaf36207a03cc24b72d3629eb
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
