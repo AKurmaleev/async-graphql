@@ -1,0 +1,67 @@
+name: DataLoader post-rejection public contracts
+on:
+  push:
+    branches: [ci/native-spawn-recovery-20261212]
+permissions:
+  contents: read
+jobs:
+  proof:
+    name: DataLoader recovery (${{ matrix.line }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: '7'
+            source: a8fa3b11d9c70358f27d5f8b90fd24f512801eee
+          - line: '8'
+            source: ebbd1183d84515e4016fde8d3a141948f85d46d5
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: AKurmaleev/async-graphql
+          ref: ${{ matrix.source }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+        with:
+          toolchain: '1.89.0'
+      - name: Inventory exclusive target and install identical public test
+        shell: bash
+        run: |
+          test ! -e "$RUNNER_TEMP/spawn-recovery-target"
+          mkdir "$RUNNER_TEMP/spawn-recovery-target"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/spawn-recovery-target" >> "$GITHUB_ENV"
+          cp control/.github/ci/recovery${{ matrix.line }}.rs engine/tests/dataloader_spawn_recovery.rs
+          cp control/.github/ci/recovery${{ matrix.line }}-Cargo.lock engine/Cargo.lock
+          echo "Task-owned target: $RUNNER_TEMP/spawn-recovery-target; cleanup owner: this job always step"
+      - name: Real unchanged contract command
+        env:
+          EXPECTED_SOURCE: ${{ matrix.source }}
+        run: python3 control/.github/ci/recovery-proof.py
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: spawn-recovery-${{ matrix.line }}
+          path: evidence/
+          if-no-files-found: error
+      - if: always()
+        name: Dispose exclusive recovery target
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/spawn-recovery-target"
+          test ! -e "$RUNNER_TEMP/spawn-recovery-target"
