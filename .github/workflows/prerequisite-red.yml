@@ -34,7 +34,7 @@ jobs:
           cp control/.github/ci/closure_contracts8.rs engine/tests/closure_prerequisites.rs
           sha256sum engine/tests/closure_prerequisites.rs > evidence/test.sha256
           cd engine
-          cargo generate-lockfile
+          cp ../control/.github/ci/closure8-Cargo.lock Cargo.lock
           timeout --kill-after=10s 900 cargo test --locked --no-default-features --features dynamic-schema,dataloader,tokio,log,apollo_persisted_queries --test closure_prerequisites -- --test-threads=1 2>&1 | tee ../evidence/red.log
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
