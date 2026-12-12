@@ -1,4 +1,4 @@
-#![cfg(all(feature = "dataloader", feature = "tokio"))]
+#![cfg(feature = "dataloader")]
 
 use std::{
     collections::HashMap,

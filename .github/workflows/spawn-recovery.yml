@@ -52,6 +52,7 @@ jobs:
       - name: Real unchanged contract command
         env:
           EXPECTED_SOURCE: ${{ matrix.source }}
+          ENGINE_LINE: ${{ matrix.line }}
         run: python3 control/.github/ci/recovery-proof.py
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
