@@ -20,8 +20,8 @@ ENGINE = ROOT / "engine"
 EVIDENCE = ROOT / "evidence"
 EVIDENCE.mkdir(exist_ok=True)
 ALLOWED = {
-    "434174c5c79a59ec53b82eee7d0127f1f1bf5f36": ("7.2.1", "c969ad85d6c109424cfc4a764ea197eff85f7725"),
-    "b4f94df779e6d3c5ab1dea940611244aa1aa68ce": ("8.0.0-rc.5", "34b2f6590a43da383243fb40f08f19feabc1155a"),
+    "a8fa3b11d9c70358f27d5f8b90fd24f512801eee": ("7.2.1", "3c03d85c474b334c52abf6beb015f88e9667a803"),
+    "ebbd1183d84515e4016fde8d3a141948f85d46d5": ("8.0.0-rc.5", "72e0636370d71c0c155afe7c0540374e05df5895"),
 }
 RESULTS = []
 PROCESS_CUSTODY = []
@@ -68,6 +68,8 @@ def run(name, args, cwd=ENGINE, timeout=1200, env=None):
     with log.open("w", encoding="utf-8") as output, contextlib.redirect_stdout(output):
         try:
             SUPERVISOR.checked(args, env if env is not None else dict(os.environ), timeout=timeout)
+        except InterruptedError:
+            raise  # Cancellation must not start the next verification command.
         except Exception as error:
             code = 1
             timed_out = isinstance(error, subprocess.TimeoutExpired)
