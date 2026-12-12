@@ -89,8 +89,10 @@ pub async fn test_remote_enum() {
         }
     }
 
-    let _: remote::RemoteEnum = LocalEnum::A.into();
-    let _: LocalEnum = remote::RemoteEnum::A.into();
+    let remote: remote::RemoteEnum = LocalEnum::A.into();
+    let local: LocalEnum = remote::RemoteEnum::A.into();
+    assert!(matches!(remote, remote::RemoteEnum::A));
+    assert!(matches!(local, LocalEnum::A));
 }
 
 #[tokio::test]
